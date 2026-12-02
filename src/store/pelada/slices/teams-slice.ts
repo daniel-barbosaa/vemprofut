@@ -1,3 +1,4 @@
+import { v4 as uuid } from "uuid";
 import type { StateCreator } from "zustand";
 import type { PeladaState } from "../pelada-state";
 import type { PlayerStatus, Substitution, Team } from "../types";
@@ -31,24 +32,18 @@ export const createTeamsSlice: StateCreator<PeladaState, [], [], TeamsSlice> = (
     const totalTeams = Math.ceil(shuffled.length / playersPerTeam);
 
     for (let i = 0; i < totalTeams; i++) {
-      const teamPlayers = shuffled.slice(
-        i * playersPerTeam,
-        i * playersPerTeam + playersPerTeam,
-      );
+      const start = i * playersPerTeam;
+      const teamPlayers = shuffled.slice(start, start + playersPerTeam);
 
       if (teamPlayers.length > 0) {
         const teamLetter = String.fromCharCode(65 + i);
 
         teams.push({
-          id: `team-${teamLetter}-${Date.now()}`,
-
+          id: uuid(),
           name: `Time ${teamLetter}`,
-
           players: teamPlayers.map((player) => ({
             ...player,
-            status: "waiting" as PlayerStatus,
           })),
-
           score: 0,
           consecutiveWins: 0,
         });
@@ -83,30 +78,24 @@ export const createTeamsSlice: StateCreator<PeladaState, [], [], TeamsSlice> = (
         justReturned: false,
       }));
 
-      // 1. VERIFICAR EMPATE
       if (!lastMatch.winnerId) {
-        // EMPATE - AMBOS OS TIMES SAEM
         const teamA = updatedQueue[0];
 
         const teamB = updatedQueue[1];
 
-        // Remove ambos os times das posições 0 e 1
         updatedQueue.splice(0, 2);
 
-        // Verifica se há time descansando que completou o descanso (matchesToRest = 1)
         const restingTeamIndex = updatedQueue.findIndex(
           (t) => t.isResting && t.matchesToRest === 1,
         );
 
         if (restingTeamIndex !== -1) {
-          // Time descansando retorna COM PRIORIDADE
           const restingTeam = {
             ...updatedQueue[restingTeamIndex],
           };
 
           updatedQueue.splice(restingTeamIndex, 1);
 
-          // Decrementar matchesToRest (1 -> 0) e retornar
           const nextMatch = [
             {
               ...restingTeam,
@@ -122,12 +111,10 @@ export const createTeamsSlice: StateCreator<PeladaState, [], [], TeamsSlice> = (
               : null,
           ].filter((team): team is Team => Boolean(team));
 
-          // Remove o segundo time da fila se foi usado
           if (nextMatch.length === 2) {
             updatedQueue.shift();
           }
 
-          // Adiciona times que empataram ao final
           if (teamA) {
             updatedQueue.push({
               ...teamA,
@@ -146,12 +133,8 @@ export const createTeamsSlice: StateCreator<PeladaState, [], [], TeamsSlice> = (
             });
           }
 
-          // Insere próximo confronto (time retornando + próximo da fila)
           updatedQueue = [...nextMatch, ...updatedQueue];
         } else {
-          // Próximo confronto: dois primeiros da fila
-          // Adiciona times que empataram ao final
-
           if (teamA) {
             updatedQueue.push({
               ...teamA,
@@ -171,8 +154,6 @@ export const createTeamsSlice: StateCreator<PeladaState, [], [], TeamsSlice> = (
           }
         }
       } else {
-        // 2. HÁ UM VENCEDOR - VERIFICAR LIMITE DE VITÓRIAS
-
         const winnerIndex = updatedQueue.findIndex(
           (t) => t.id === lastMatch.winnerId,
         );
@@ -190,18 +171,13 @@ export const createTeamsSlice: StateCreator<PeladaState, [], [], TeamsSlice> = (
 
           winner.consecutiveWins += 1;
 
-          // REGRA MAIS IMPORTANTE DO SISTEMA
-
           if (winner.consecutiveWins >= pelada.maxConsecutiveWins) {
-            // VENCEDOR ATINGIU O LIMITE - DEVE SAIR IMEDIATAMENTE
             autoRested = true;
 
             restingTeamId = winner.id;
 
-            // Remove AMBOS os times (posições 0 e 1)
             updatedQueue.splice(0, 2);
 
-            // Perdedor vai para o final da fila (reseta vitórias)
             updatedQueue.push({
               ...loser,
               consecutiveWins: 0,
@@ -209,7 +185,6 @@ export const createTeamsSlice: StateCreator<PeladaState, [], [], TeamsSlice> = (
               matchesToRest: 0,
             });
 
-            // Vencedor vai para FILA DE DESCANSO (final da fila)
             updatedQueue.push({
               ...winner,
               consecutiveWins: 0,
@@ -217,23 +192,15 @@ export const createTeamsSlice: StateCreator<PeladaState, [], [], TeamsSlice> = (
               matchesToRest: 1,
               justReturned: false,
             });
-
-            // PRÓXIMO JOGO: dois primeiros da fila (SEM o vencedor)
           } else {
-            // VITÓRIA NORMAL - VENCEDOR CONTINUA
-
-            // Remove apenas o perdedor da posição
             updatedQueue.splice(loserIndex, 1);
 
-            // Perdedor vai para o final da fila
             updatedQueue.push({
               ...loser,
               consecutiveWins: 0,
               isResting: false,
               matchesToRest: 0,
             });
-
-            // CONTADOR DE DESCANSO
 
             updatedQueue = updatedQueue.map((team) => {
               if (
@@ -252,21 +219,17 @@ export const createTeamsSlice: StateCreator<PeladaState, [], [], TeamsSlice> = (
               return team;
             });
 
-            // RETORNO DO DESCANSO
             const restingTeamIndex = updatedQueue.findIndex(
               (t) => t.isResting && t.matchesToRest === 0,
             );
 
             if (restingTeamIndex !== -1) {
-              // Time descansando completou o período de descanso
               const restingTeam = {
                 ...updatedQueue[restingTeamIndex],
               };
 
-              // Remove o time da posição atual
               updatedQueue.splice(restingTeamIndex, 1);
 
-              // Insere o time na posição 1 (enfrenta o vencedor)
               updatedQueue.splice(1, 0, {
                 ...restingTeam,
                 isResting: false,
@@ -275,15 +238,11 @@ export const createTeamsSlice: StateCreator<PeladaState, [], [], TeamsSlice> = (
               });
             }
 
-            // Atualiza o vencedor na posição 0
             updatedQueue[0] = winner;
           }
         }
       }
 
-      // 6. ATUALIZAR UI - STATUS DOS JOGADORES
-
-      // 7. ATUALIZAR HISTÓRICO
       const updatedLastMatch = {
         ...lastMatch,
         autoRested,
@@ -302,20 +261,11 @@ export const createTeamsSlice: StateCreator<PeladaState, [], [], TeamsSlice> = (
         updatedMatches.push(updatedLastMatch);
       }
 
-      const finalQueue: Team[] = (queueOverride ?? updatedQueue).map(
-        (team, index) => {
-          const status: PlayerStatus =
-            index < 2 ? "playing" : team.isResting ? "resting" : "waiting";
-
-          return {
-            ...team,
-            players: team.players.map((player) => ({
-              ...player,
-              status,
-            })),
-          };
-        },
-      );
+      const finalQueue: Team[] = (queueOverride ?? updatedQueue).map((team) => {
+        return {
+          ...team,
+        };
+      });
 
       return {
         ...state,

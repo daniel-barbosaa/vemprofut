@@ -11,9 +11,9 @@ export interface Player {
   id: string;
   name: string;
   isGoalkeeper?: boolean;
-  originalTeamId?: string; // Time original do jogador (quando afastado)
-  removedAt?: number; // Timestamp de quando foi removido
-  removalReason?: "injury" | "substitution" | "manual" | "other"; // Motivo da remoção
+  originalTeamId?: string;
+  removedAt?: number;
+  removalReason?: "injury" | "substitution" | "manual" | "other"; //
   goals: number;
 }
 
