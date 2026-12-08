@@ -1,7 +1,7 @@
 import { v4 as uuid } from "uuid";
 import type { StateCreator } from "zustand";
 import type { PeladaState } from "../pelada-state";
-import type { PlayerStatus, Substitution, Team } from "../types";
+import type { Substitution, Team } from "../types";
 
 export interface TeamsSlice {
   drawTeams(): void;
@@ -288,16 +288,9 @@ export const createTeamsSlice: StateCreator<PeladaState, [], [], TeamsSlice> = (
       return {
         pelada: {
           ...pelada,
-          queue: queue.map((team, index) => {
-            const status: PlayerStatus =
-              index < 2 ? "playing" : team.isResting ? "resting" : "waiting";
-
+          queue: queue.map((team) => {
             return {
               ...team,
-              players: team.players.map((player) => ({
-                ...player,
-                status,
-              })),
             };
           }),
           queueManuallyOrganized: true,

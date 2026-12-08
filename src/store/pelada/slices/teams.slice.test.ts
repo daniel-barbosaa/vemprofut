@@ -63,4 +63,70 @@ describe("createTeamsSlice", () => {
       expect.objectContaining({ name: "Time D" }),
     ]);
   });
+
+  it("should organize queue correctly", () => {
+    const pelada = getSut().pelada;
+
+    getSut().setPelada({
+      ...pelada!,
+      queue: [
+        ...pelada!.queue,
+        { ...mockTeam, id: "team-a", name: "Time A", consecutiveWins: 0 },
+        { ...mockTeam, id: "tema-b", name: "Time B", consecutiveWins: 0 },
+        { ...mockTeam, id: "team-c", name: "Time C", consecutiveWins: 0 },
+        { ...mockTeam, id: "team-d", name: "Time D", consecutiveWins: 0 },
+      ],
+    });
+
+    const newQueueOrder = [
+      { ...mockTeam, id: "team-d", name: "Time D", consecutiveWins: 0 },
+      { ...mockTeam, id: "team-a", name: "Time A", consecutiveWins: 0 },
+      { ...mockTeam, id: "team-c", name: "Time C", consecutiveWins: 0 },
+      { ...mockTeam, id: "tema-b", name: "Time B", consecutiveWins: 0 },
+    ];
+
+    getSut().setQueue(newQueueOrder);
+
+    expect(getSut().pelada?.queue).toEqual(newQueueOrder);
+  });
+  it("should substituion the player correctly", () => {
+    const pelada = getSut().pelada!;
+    const teamA = {
+      ...mockTeam,
+      id: "team-a",
+      name: "Time A",
+      consecutiveWins: 0,
+      players: mockPlayer.slice(0, 5),
+    };
+
+    const teamB = {
+      ...mockTeam,
+      id: "team-b",
+      name: "Time B",
+      consecutiveWins: 0,
+      players: mockPlayer.slice(5, 10),
+    };
+    getSut().setPelada({
+      ...pelada,
+      queue: [teamA, teamB],
+    });
+
+    const targetTeamId = teamB.id;
+    const sourceTeamId = teamA.id;
+    const playerId = teamA.players[0].id;
+
+    getSut().manualSubstitution(targetTeamId, sourceTeamId, playerId);
+
+    const updatedQueue = getSut().pelada!.queue;
+
+    const sourceTeam = updatedQueue.find((team) => team.id === sourceTeamId);
+    const targetTeam = updatedQueue.find((team) => team.id === targetTeamId);
+
+    expect(targetTeam?.players).toContainEqual(
+      expect.objectContaining({ id: playerId }),
+    );
+    expect(sourceTeam?.players).not.toContainEqual(
+      expect.objectContaining({ id: playerId }),
+    );
+  });
 });
