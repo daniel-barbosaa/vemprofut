@@ -31,6 +31,7 @@ vi.mock("@/app/lib/supabase", () => ({
 describe("pelada services", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.useFakeTimers();
     Object.values(query).forEach((method) => method.mockReturnValue(query));
   });
 

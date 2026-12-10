@@ -1,7 +1,7 @@
 import { QUERY_CACHE_KEYS } from "@/app/constant/query-cache-keys";
 import { useAuth } from "@/app/hooks/use-auth";
 import { useUpdatePelada } from "@/app/hooks/use-update-pelada";
-import { create } from "@/app/services/summaries/create";
+import { summarieService } from "@/app/services/summaries";
 import { usePeladaStore } from "@/store/pelada/pelada.store";
 import { useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
@@ -17,7 +17,7 @@ export function useHomeController() {
 
     try {
       if (pelada.matches.length > 0) {
-        const { error } = await create(user.id, pelada);
+        const { error } = await summarieService.create(user.id, pelada);
 
         if (error) {
           toast.error("Não foi possível salvar a pelada, tente novamente!");
